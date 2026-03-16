@@ -1,0 +1,851 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>BTG TMT - CVM 44 / 358 Monitor</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  </head>
+  <body>
+    <header class="app-header">
+      <div class="header-left">
+        <a href="https://www.btgpactual.com/research/" target="_blank" rel="noreferrer" class="header-logo-link">
+          <img src="{{ url_for('static', filename='btg-logo.png') }}" alt="BTG Pactual" class="header-logo">
+        </a>
+        <nav class="header-nav">
+          <span class="header-nav-link active">CVM 44 / 358</span>
+        </nav>
+      </div>
+      <div class="header-right">
+        <span class="header-meta" id="headerPoll">Polling 60s</span>
+        <span class="header-meta" id="lastUpdated">Aguardando sincronizacao</span>
+      </div>
+    </header>
+
+    <nav class="tabs main-tabs">
+      <button class="tab main-tab active" data-main="documentsMain">Documents</button>
+      <button class="tab main-tab" data-main="analyticsMain">Analytics</button>
+    </nav>
+
+    <nav class="tabs sub-tabs hidden" id="analyticsSubtabs">
+      <button class="tab sub-tab active" data-main-parent="analyticsMain" data-section="buybacksSection">Buybacks</button>
+      <button class="tab sub-tab" data-main-parent="analyticsMain" data-section="insidersBuyingSection">Insiders Buying</button>
+      <button class="tab sub-tab" data-main-parent="analyticsMain" data-section="insidersSellingSection">Insiders Selling</button>
+    </nav>
+
+    <main>
+      <section class="summary-grid">
+        <article class="summary-card status-card">
+          <div class="card-heading-row">
+            <h2 class="card-title">System Status</h2>
+            <button id="refreshButton" class="action-button">Refresh</button>
+          </div>
+          <dl id="statusGrid" class="status-grid"></dl>
+        </article>
+
+        <article class="summary-card metrics-card">
+          <div class="card-heading-row">
+            <h2 class="card-title">Coverage</h2>
+            <span class="section-note" id="newDocumentsBadge">0 new</span>
+          </div>
+          <div class="metric-grid">
+            <div class="metric-box">
+              <span class="metric-label">Consolidated</span>
+              <strong id="consolidatedCount">0</strong>
+            </div>
+            <div class="metric-box">
+              <span class="metric-label">Treasury</span>
+              <strong id="individualCount">0</strong>
+            </div>
+            <div class="metric-box">
+              <span class="metric-label">Parse Failures</span>
+              <strong id="failedCount">0</strong>
+            </div>
+            <div class="metric-box">
+              <span class="metric-label">Movements</span>
+              <strong id="movementCount">0</strong>
+            </div>
+          </div>
+        </article>
+
+        <article class="summary-card companies-card">
+          <div class="card-heading-row">
+            <h2 class="card-title">Tracked Names</h2>
+            <span class="section-note" id="companyCount">0 companies</span>
+          </div>
+          <ul id="companyList" class="company-list"></ul>
+        </article>
+      </section>
+
+      <section id="documentsMain" class="main-content active">
+        <section id="documentsSection" class="sub-section active">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">Documents</h2>
+            </div>
+            <div class="filters">
+              <select id="kindFilter">
+                <option value="consolidada">Insiders / Consolidated</option>
+                <option value="individual">Treasury / Buybacks</option>
+                <option value="all">All streams</option>
+              </select>
+              <select id="companyFilter">
+                <option value="all">All companies</option>
+              </select>
+              <select id="yearFilter">
+                <option value="all">All years</option>
+              </select>
+              <select id="monthFilter">
+                <option value="all">All months</option>
+              </select>
+              <span class="section-note" id="documentsCount">0 rows</span>
+            </div>
+          </div>
+          <div id="documentsTable" class="table-shell"></div>
+        </section>
+      </section>
+
+      <section id="analyticsMain" class="main-content">
+        <div class="section-header analytics-header">
+          <div>
+            <h2 class="section-title">Analytics</h2>
+          </div>
+          <div class="filters">
+            <select id="analyticsYearFilter">
+              <option value="">Year</option>
+            </select>
+            <select id="analyticsMonthFilter">
+              <option value="">Month</option>
+            </select>
+          </div>
+        </div>
+
+        <section id="buybacksSection" class="sub-section active">
+          <div class="section-header compact">
+            <div>
+              <h2 class="section-title">Buybacks Executed</h2>
+            </div>
+          </div>
+          <div class="analytics-stack">
+            <article class="analytics-block">
+              <div class="section-header compact analytics-block-header">
+                <div>
+                  <h3 class="analytics-block-title">Selected Month</h3>
+                  <p id="buybacksMonthlyLabel" class="analytics-subtitle">Reference month</p>
+                </div>
+              </div>
+              <div id="buybacksTable" class="table-shell"></div>
+            </article>
+            <article class="analytics-block">
+              <div class="section-header compact analytics-block-header">
+                <div>
+                  <h3 class="analytics-block-title">Last 12 Months</h3>
+                  <p id="buybacksRollingLabel" class="analytics-subtitle">Trailing 12 months</p>
+                </div>
+                <div class="analytics-inline-filter">
+                  <select id="buybacksRollingCompanyFilter">
+                    <option value="all">All companies</option>
+                  </select>
+                </div>
+              </div>
+              <div id="buybacksRollingTable" class="table-shell"></div>
+            </article>
+          </div>
+        </section>
+
+        <section id="insidersBuyingSection" class="sub-section">
+          <div class="section-header compact">
+            <div>
+              <h2 class="section-title">Insiders Buying</h2>
+            </div>
+          </div>
+          <div class="analytics-stack">
+            <article class="analytics-block">
+              <div class="section-header compact analytics-block-header">
+                <div>
+                  <h3 class="analytics-block-title">Selected Month</h3>
+                  <p id="insidersBuyingMonthlyLabel" class="analytics-subtitle">Reference month</p>
+                </div>
+              </div>
+              <div id="insidersBuyingTable" class="table-shell"></div>
+            </article>
+            <article class="analytics-block">
+              <div class="section-header compact analytics-block-header">
+                <div>
+                  <h3 class="analytics-block-title">Last 12 Months</h3>
+                  <p id="insidersBuyingRollingLabel" class="analytics-subtitle">Trailing 12 months</p>
+                </div>
+                <div class="analytics-inline-filter">
+                  <select id="insidersBuyingRollingCompanyFilter">
+                    <option value="all">All companies</option>
+                  </select>
+                </div>
+              </div>
+              <div id="insidersBuyingRollingTable" class="table-shell"></div>
+            </article>
+          </div>
+        </section>
+
+        <section id="insidersSellingSection" class="sub-section">
+          <div class="section-header compact">
+            <div>
+              <h2 class="section-title">Insiders Selling</h2>
+            </div>
+          </div>
+          <div class="analytics-stack">
+            <article class="analytics-block">
+              <div class="section-header compact analytics-block-header">
+                <div>
+                  <h3 class="analytics-block-title">Selected Month</h3>
+                  <p id="insidersSellingMonthlyLabel" class="analytics-subtitle">Reference month</p>
+                </div>
+              </div>
+              <div id="insidersSellingTable" class="table-shell"></div>
+            </article>
+            <article class="analytics-block">
+              <div class="section-header compact analytics-block-header">
+                <div>
+                  <h3 class="analytics-block-title">Last 12 Months</h3>
+                  <p id="insidersSellingRollingLabel" class="analytics-subtitle">Trailing 12 months</p>
+                </div>
+                <div class="analytics-inline-filter">
+                  <select id="insidersSellingRollingCompanyFilter">
+                    <option value="all">All companies</option>
+                  </select>
+                </div>
+              </div>
+              <div id="insidersSellingRollingTable" class="table-shell"></div>
+            </article>
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <script>
+      const statusGrid = document.getElementById("statusGrid");
+      const companyList = document.getElementById("companyList");
+      const documentsTable = document.getElementById("documentsTable");
+      const buybacksTable = document.getElementById("buybacksTable");
+      const buybacksRollingTable = document.getElementById("buybacksRollingTable");
+      const insidersBuyingTable = document.getElementById("insidersBuyingTable");
+      const insidersBuyingRollingTable = document.getElementById("insidersBuyingRollingTable");
+      const insidersSellingTable = document.getElementById("insidersSellingTable");
+      const insidersSellingRollingTable = document.getElementById("insidersSellingRollingTable");
+      const buybacksMonthlyLabel = document.getElementById("buybacksMonthlyLabel");
+      const buybacksRollingLabel = document.getElementById("buybacksRollingLabel");
+      const insidersBuyingMonthlyLabel = document.getElementById("insidersBuyingMonthlyLabel");
+      const insidersBuyingRollingLabel = document.getElementById("insidersBuyingRollingLabel");
+      const insidersSellingMonthlyLabel = document.getElementById("insidersSellingMonthlyLabel");
+      const insidersSellingRollingLabel = document.getElementById("insidersSellingRollingLabel");
+      const buybacksRollingCompanyFilter = document.getElementById("buybacksRollingCompanyFilter");
+      const insidersBuyingRollingCompanyFilter = document.getElementById("insidersBuyingRollingCompanyFilter");
+      const insidersSellingRollingCompanyFilter = document.getElementById("insidersSellingRollingCompanyFilter");
+      const refreshButton = document.getElementById("refreshButton");
+      const kindFilter = document.getElementById("kindFilter");
+      const companyFilter = document.getElementById("companyFilter");
+      const yearFilter = document.getElementById("yearFilter");
+      const monthFilter = document.getElementById("monthFilter");
+      const analyticsYearFilter = document.getElementById("analyticsYearFilter");
+      const analyticsMonthFilter = document.getElementById("analyticsMonthFilter");
+      const lastUpdated = document.getElementById("lastUpdated");
+      const headerPoll = document.getElementById("headerPoll");
+      const newDocumentsBadge = document.getElementById("newDocumentsBadge");
+      const documentsCount = document.getElementById("documentsCount");
+      const companyCount = document.getElementById("companyCount");
+
+      let historyCache = [];
+      let analyticsCache = { buybacks_executed: [], insiders_buying: [], insiders_selling: [] };
+
+      function formatDate(value) {
+        if (!value) return "-";
+        const date = new Date(value);
+        if (Number.isNaN(date.getTime())) return value;
+        return date.toLocaleString("pt-BR");
+      }
+
+      function formatDateOnly(value) {
+        if (!value) return "-";
+        const date = new Date(value);
+        if (Number.isNaN(date.getTime())) return value;
+        return date.toLocaleDateString("pt-BR");
+      }
+
+      function formatNumber(value, digits = 2) {
+        const number = Number(value || 0);
+        return number.toLocaleString("pt-BR", {
+          minimumFractionDigits: digits,
+          maximumFractionDigits: digits
+        });
+      }
+
+      function streamLabel(kind) {
+        if (kind === "consolidada") return "Insiders";
+        if (kind === "individual") return "Treasury";
+        return kind || "-";
+      }
+
+      function parseStatusPill(status) {
+        const normalized = (status || "pending").toLowerCase();
+        const tone = normalized === "success" ? "success" : normalized === "failed" ? "danger" : "neutral";
+        return `<span class="inline-pill ${tone}">${normalized}</span>`;
+      }
+
+      function buildStatusItems(data) {
+        return [
+          ["Last check", formatDate(data.last_check_at)],
+          ["Last success", formatDate(data.last_success_at)],
+          ["Last export", formatDate(data.last_export_at)],
+          ["Export path", data.last_export_path || data.export_xlsx_path || "-"],
+          ["History starts", data.history_start_date || "-"],
+          ["Polling", `${data.poll_interval_seconds}s`],
+          ["Teams", data.teams_enabled ? "Enabled" : "Disabled"],
+          ["Email", data.email_enabled ? "Enabled" : "Disabled"],
+          ["Error", data.last_error || "-"]
+        ];
+      }
+
+      function renderStatus(data) {
+        statusGrid.innerHTML = buildStatusItems(data).map(([label, value]) =>
+          `<div><dt>${label}</dt><dd>${value}</dd></div>`
+        ).join("");
+
+        document.getElementById("consolidatedCount").textContent = data.documents_consolidated;
+        document.getElementById("individualCount").textContent = data.documents_individual;
+        document.getElementById("failedCount").textContent = data.documents_failed_parse;
+        document.getElementById("movementCount").textContent = data.movements_total;
+
+        newDocumentsBadge.textContent = `${(data.new_documents || []).length} new`;
+        headerPoll.textContent = `Polling ${data.poll_interval_seconds}s`;
+        lastUpdated.textContent = data.last_success_at ? `Last sync ${formatDate(data.last_success_at)}` : "Awaiting first sync";
+      }
+
+      function renderCompanies(companies) {
+        companyCount.textContent = `${companies.length} companies`;
+        companyList.innerHTML = companies.map((company) => {
+          const ref = company.cvm_code ? `CVM ${company.cvm_code}` : (company.cnpj || "-");
+          return `<li><span class="company-name">${company.name}</span><span class="company-ref">${ref}</span></li>`;
+        }).join("");
+      }
+
+      function buildTable(columns, rows, emptyText, tableClass = "") {
+        if (!rows.length) {
+          return `<div class="empty-table">${emptyText}</div>`;
+        }
+
+        const header = columns.map((column) => {
+          const classes = column.headerClass ? ` class="${column.headerClass}"` : "";
+          return `<th${classes}>${column.label}</th>`;
+        }).join("");
+
+        const body = rows.map((row) => `
+          <tr>
+            ${columns.map((column) => {
+              const classes = column.cellClass ? ` class="${column.cellClass}"` : "";
+              return `<td${classes}>${column.render(row)}</td>`;
+            }).join("")}
+          </tr>
+        `).join("");
+
+        return `
+          <div class="table-wrapper">
+            <table class="${tableClass}">
+              <thead>
+                <tr>${header}</tr>
+              </thead>
+              <tbody>${body}</tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      function documentColumns() {
+        return [
+          { label: "Company", headerClass: "col-company", cellClass: "col-company", render: (row) => row.company_alias || "-" },
+          { label: "Stream", render: (row) => `<span class="stream-pill ${row.document_kind || ""}">${streamLabel(row.document_kind)}</span>` },
+          { label: "Document", render: (row) => row.Tipo || "-" },
+          { label: "Reference", render: (row) => formatDateOnly(row.Data_Referencia) },
+          { label: "Delivery", render: (row) => formatDateOnly(row.Data_Entrega) },
+          { label: "Parse", render: (row) => parseStatusPill(row.parse_status) },
+          { label: "Protocol", render: (row) => `<span class="mono">${row.Protocolo_Entrega || "-"}</span>` },
+          { label: "PDF", render: (row) => `<a class="table-link" href="${row.Link_Download}" target="_blank" rel="noreferrer">Open</a>` }
+        ];
+      }
+
+      function buybacksMonthlyColumns() {
+        return [
+          { label: "Company", headerClass: "col-company", cellClass: "col-company", render: (row) => row.company_alias || "-" },
+          { label: "Ref. Month", render: (row) => row.reference_year_month || "-" },
+          { label: "Pub. Month", render: (row) => row.delivery_year_month || "-" },
+          { label: "Shares", render: (row) => formatNumber(row.shares_reacquired ?? row.shares, 0) },
+          { label: "Volume (R$)", render: (row) => formatNumber(row.financial_volume, 2) },
+          { label: "Avg. Price", render: (row) => formatNumber(row.avg_price, 2) },
+          { label: "Trades", render: (row) => formatNumber(row.trade_count, 0) }
+        ];
+      }
+
+      function buybacksRollingColumns() {
+        return [
+          { label: "Company", headerClass: "col-company", cellClass: "col-company", render: (row) => row.company_alias || "-" },
+          { label: "Window", render: (row) => row.window_label || "-" },
+          { label: "Shares", render: (row) => formatNumber(row.shares_reacquired ?? 0, 0) },
+          { label: "Volume (R$)", render: (row) => formatNumber(row.financial_volume, 2) },
+          { label: "Avg. Price", render: (row) => formatNumber(row.avg_price, 2) },
+          { label: "Trades", render: (row) => formatNumber(row.trade_count, 0) }
+        ];
+      }
+
+      function insidersMonthlyColumns() {
+        return [
+          { label: "Company", headerClass: "col-company", cellClass: "col-company", render: (row) => row.company_alias || "-" },
+          { label: "Organ", render: (row) => row.organ || "-" },
+          { label: "Ref. Month", render: (row) => row.reference_year_month || "-" },
+          { label: "Pub. Month", render: (row) => row.delivery_year_month || "-" },
+          { label: "Shares", render: (row) => formatNumber(row.shares ?? 0, 0) },
+          { label: "Volume (R$)", render: (row) => formatNumber(row.financial_volume, 2) },
+          { label: "Avg. Price", render: (row) => formatNumber(row.avg_price, 2) },
+          { label: "Trades", render: (row) => formatNumber(row.trade_count, 0) }
+        ];
+      }
+
+      function insidersRollingColumns() {
+        return [
+          { label: "Company", headerClass: "col-company", cellClass: "col-company", render: (row) => row.company_alias || "-" },
+          { label: "Organ", render: (row) => row.organ || "-" },
+          { label: "Window", render: (row) => row.window_label || "-" },
+          { label: "Shares", render: (row) => formatNumber(row.shares ?? 0, 0) },
+          { label: "Volume (R$)", render: (row) => formatNumber(row.financial_volume, 2) },
+          { label: "Avg. Price", render: (row) => formatNumber(row.avg_price, 2) },
+          { label: "Trades", render: (row) => formatNumber(row.trade_count, 0) }
+        ];
+      }
+
+      function renderDocumentsTable(rows) {
+        documentsCount.textContent = `${rows.length} rows`;
+        documentsTable.innerHTML = buildTable(
+          documentColumns(),
+          rows,
+          "No filings match the current filters.",
+          "document-table"
+        );
+      }
+
+      function renderAnalyticsTables(analytics) {
+        const selectedPeriod = getSelectedAnalyticsPeriod();
+        const selectedLabel = selectedPeriod ? formatYearMonthLabel(selectedPeriod) : "-";
+        const rollingLabel = selectedPeriod ? buildRollingWindowLabel(selectedPeriod) : "-";
+        const buybacksMonthlyRows = sortAnalyticsRows(
+          filterAnalyticsRowsByPeriod(analytics.buybacks_executed || [], selectedPeriod),
+          "shares_reacquired"
+        );
+        const buybacksRollingRows = buildRollingRows(
+          analytics.buybacks_executed || [],
+          selectedPeriod,
+          "buybacks"
+        );
+        const insidersBuyingMonthlyRows = sortAnalyticsRows(
+          filterAnalyticsRowsByPeriod(analytics.insiders_buying || [], selectedPeriod),
+          "shares"
+        );
+        const insidersBuyingRollingRows = buildRollingRows(
+          analytics.insiders_buying || [],
+          selectedPeriod,
+          "insiders"
+        );
+        const insidersSellingMonthlyRows = sortAnalyticsRows(
+          filterAnalyticsRowsByPeriod(analytics.insiders_selling || [], selectedPeriod),
+          "shares"
+        );
+        const insidersSellingRollingRows = buildRollingRows(
+          analytics.insiders_selling || [],
+          selectedPeriod,
+          "insiders"
+        );
+        const filteredBuybacksRollingRows = filterRollingRowsByCompany(
+          buybacksRollingRows,
+          buybacksRollingCompanyFilter.value
+        );
+        const filteredInsidersBuyingRollingRows = filterRollingRowsByCompany(
+          insidersBuyingRollingRows,
+          insidersBuyingRollingCompanyFilter.value
+        );
+        const filteredInsidersSellingRollingRows = filterRollingRowsByCompany(
+          insidersSellingRollingRows,
+          insidersSellingRollingCompanyFilter.value
+        );
+
+        buybacksMonthlyLabel.textContent = selectedPeriod ? `Reference month ${selectedLabel}` : "Reference month unavailable";
+        buybacksRollingLabel.textContent = selectedPeriod ? `Rolling window ${rollingLabel}` : "Rolling window unavailable";
+        insidersBuyingMonthlyLabel.textContent = selectedPeriod ? `Reference month ${selectedLabel}` : "Reference month unavailable";
+        insidersBuyingRollingLabel.textContent = selectedPeriod ? `Rolling window ${rollingLabel}` : "Rolling window unavailable";
+        insidersSellingMonthlyLabel.textContent = selectedPeriod ? `Reference month ${selectedLabel}` : "Reference month unavailable";
+        insidersSellingRollingLabel.textContent = selectedPeriod ? `Rolling window ${rollingLabel}` : "Rolling window unavailable";
+
+        buybacksTable.innerHTML = buildTable(
+          buybacksMonthlyColumns(),
+          buybacksMonthlyRows,
+          "No executed buybacks for the selected period.",
+          "analytics-table"
+        );
+        buybacksRollingTable.innerHTML = buildTable(
+          buybacksRollingColumns(),
+          filteredBuybacksRollingRows,
+          "No executed buybacks in the trailing 12-month window.",
+          "analytics-table"
+        );
+
+        insidersBuyingTable.innerHTML = buildTable(
+          insidersMonthlyColumns(),
+          insidersBuyingMonthlyRows,
+          "No insider buying for the selected period.",
+          "analytics-table"
+        );
+        insidersBuyingRollingTable.innerHTML = buildTable(
+          insidersRollingColumns(),
+          filteredInsidersBuyingRollingRows,
+          "No insider buying in the trailing 12-month window.",
+          "analytics-table"
+        );
+
+        insidersSellingTable.innerHTML = buildTable(
+          insidersMonthlyColumns(),
+          insidersSellingMonthlyRows,
+          "No insider selling for the selected period.",
+          "analytics-table"
+        );
+        insidersSellingRollingTable.innerHTML = buildTable(
+          insidersRollingColumns(),
+          filteredInsidersSellingRollingRows,
+          "No insider selling in the trailing 12-month window.",
+          "analytics-table"
+        );
+      }
+
+      function populateHistoryFilters(history, companies) {
+        const previousCompany = companyFilter.value || "all";
+        const previousYear = yearFilter.value || "all";
+        const previousMonth = monthFilter.value || "all";
+        const years = [...new Set(history.map((doc) => (doc.Data_Entrega || "").slice(0, 4)).filter(Boolean))];
+        const months = [...new Set(history.map((doc) => (doc.Data_Entrega || "").slice(5, 7)).filter(Boolean))];
+
+        companyFilter.innerHTML = `<option value="all">All companies</option>${companies.map((company) =>
+          `<option value="${company.name}">${company.name}</option>`
+        ).join("")}`;
+
+        yearFilter.innerHTML = `<option value="all">All years</option>${years.sort().reverse().map((year) =>
+          `<option value="${year}">${year}</option>`
+        ).join("")}`;
+
+        monthFilter.innerHTML = `<option value="all">All months</option>${months.sort().map((month) =>
+          `<option value="${month}">${month}</option>`
+        ).join("")}`;
+
+        companyFilter.value = [...companyFilter.options].some((option) => option.value === previousCompany)
+          ? previousCompany
+          : "all";
+        yearFilter.value = [...yearFilter.options].some((option) => option.value === previousYear)
+          ? previousYear
+          : "all";
+        monthFilter.value = [...monthFilter.options].some((option) => option.value === previousMonth)
+          ? previousMonth
+          : "all";
+      }
+
+      function populateAnalyticsFilters(analytics) {
+        const periods = getAnalyticsPeriods(analytics);
+        const previousPeriod = getSelectedAnalyticsPeriod();
+
+        if (!periods.length) {
+          analyticsYearFilter.innerHTML = `<option value="">No data</option>`;
+          analyticsMonthFilter.innerHTML = `<option value="">No data</option>`;
+          analyticsYearFilter.disabled = true;
+          analyticsMonthFilter.disabled = true;
+          return;
+        }
+
+        analyticsYearFilter.disabled = false;
+        analyticsMonthFilter.disabled = false;
+
+        const preferredPeriod = periods.includes(previousPeriod) ? previousPeriod : periods[0];
+        const preferredYear = preferredPeriod.slice(0, 4);
+        const preferredMonth = preferredPeriod.slice(5, 7);
+        const years = [...new Set(periods.map((period) => period.slice(0, 4)))];
+
+        analyticsYearFilter.innerHTML = years.map((year) =>
+          `<option value="${year}">${year}</option>`
+        ).join("");
+        analyticsYearFilter.value = years.includes(preferredYear) ? preferredYear : years[0];
+        syncAnalyticsMonthOptions(periods, preferredMonth);
+        populateRollingCompanyFilter(
+          buybacksRollingCompanyFilter,
+          analytics.buybacks_executed || []
+        );
+        populateRollingCompanyFilter(
+          insidersBuyingRollingCompanyFilter,
+          analytics.insiders_buying || []
+        );
+        populateRollingCompanyFilter(
+          insidersSellingRollingCompanyFilter,
+          analytics.insiders_selling || []
+        );
+      }
+
+      function applyHistoryFilters() {
+        const kind = kindFilter.value;
+        const company = companyFilter.value;
+        const year = yearFilter.value;
+        const month = monthFilter.value;
+
+        const filtered = historyCache.filter((doc) => {
+          if (kind !== "all" && doc.document_kind !== kind) return false;
+          if (company !== "all" && doc.company_alias !== company) return false;
+          if (year !== "all" && (doc.Data_Entrega || "").slice(0, 4) !== year) return false;
+          if (month !== "all" && (doc.Data_Entrega || "").slice(5, 7) !== month) return false;
+          return true;
+        });
+
+        renderDocumentsTable(filtered);
+      }
+
+      function getAnalyticsPeriods(analytics) {
+        const rows = [
+          ...(analytics.buybacks_executed || []),
+          ...(analytics.insiders_buying || []),
+          ...(analytics.insiders_selling || [])
+        ];
+        const uniquePeriods = [...new Set(rows.map((row) => row.reference_year_month || row.delivery_year_month || "").filter(Boolean))];
+        return uniquePeriods.sort((left, right) => yearMonthToIndex(right) - yearMonthToIndex(left));
+      }
+
+      function getSelectedAnalyticsPeriod() {
+        if (!analyticsYearFilter.value || !analyticsMonthFilter.value) {
+          return "";
+        }
+        return `${analyticsYearFilter.value}-${analyticsMonthFilter.value}`;
+      }
+
+      function syncAnalyticsMonthOptions(periods, preferredMonth = "") {
+        const selectedYear = analyticsYearFilter.value;
+        const months = periods
+          .filter((period) => period.slice(0, 4) === selectedYear)
+          .map((period) => period.slice(5, 7));
+
+        analyticsMonthFilter.innerHTML = [...new Set(months)].sort((left, right) => Number(right) - Number(left)).map((month) =>
+          `<option value="${month}">${month}</option>`
+        ).join("");
+
+        if (!analyticsMonthFilter.options.length) {
+          analyticsMonthFilter.innerHTML = `<option value="">No data</option>`;
+          analyticsMonthFilter.disabled = true;
+          return;
+        }
+
+        analyticsMonthFilter.disabled = false;
+        analyticsMonthFilter.value = [...analyticsMonthFilter.options].some((option) => option.value === preferredMonth)
+          ? preferredMonth
+          : analyticsMonthFilter.options[0].value;
+      }
+
+      function filterAnalyticsRowsByPeriod(rows, period) {
+        if (!period) {
+          return [];
+        }
+        return rows.filter((row) => (row.reference_year_month || row.delivery_year_month || "") === period);
+      }
+
+      function populateRollingCompanyFilter(selectElement, rows) {
+        const previousValue = selectElement.value || "all";
+        const companies = [...new Set(rows.map((row) => row.company_alias || "").filter(Boolean))]
+          .sort((left, right) => left.localeCompare(right, "pt-BR"));
+
+        selectElement.innerHTML = `<option value="all">All companies</option>${companies.map((company) =>
+          `<option value="${company}">${company}</option>`
+        ).join("")}`;
+
+        selectElement.value = [...selectElement.options].some((option) => option.value === previousValue)
+          ? previousValue
+          : "all";
+      }
+
+      function filterRollingRowsByCompany(rows, company) {
+        if (!company || company === "all") {
+          return rows;
+        }
+        return rows.filter((row) => row.company_alias === company);
+      }
+
+      function yearMonthToIndex(period) {
+        if (!period || period.length < 7) {
+          return -1;
+        }
+        const year = Number(period.slice(0, 4));
+        const month = Number(period.slice(5, 7));
+        if (!year || !month) {
+          return -1;
+        }
+        return (year * 12) + (month - 1);
+      }
+
+      function indexToYearMonth(index) {
+        const year = Math.floor(index / 12);
+        const month = (index % 12) + 1;
+        return `${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}`;
+      }
+
+      function formatYearMonthLabel(period) {
+        if (!period || period.length < 7) {
+          return "-";
+        }
+        return `${period.slice(5, 7)}/${period.slice(0, 4)}`;
+      }
+
+      function buildRollingWindowLabel(period) {
+        const endIndex = yearMonthToIndex(period);
+        if (endIndex < 0) {
+          return "-";
+        }
+        const startPeriod = indexToYearMonth(endIndex - 11);
+        return `${formatYearMonthLabel(startPeriod)} to ${formatYearMonthLabel(period)}`;
+      }
+
+      function sortAnalyticsRows(rows, quantityKey) {
+        return [...rows].sort((left, right) =>
+          Number(right.financial_volume || 0) - Number(left.financial_volume || 0)
+          || Number(right[quantityKey] || 0) - Number(left[quantityKey] || 0)
+          || String(left.company_alias || "").localeCompare(String(right.company_alias || ""), "pt-BR")
+          || String(left.organ || "").localeCompare(String(right.organ || ""), "pt-BR")
+        );
+      }
+
+      function buildRollingRows(rows, selectedPeriod, mode) {
+        const endIndex = yearMonthToIndex(selectedPeriod);
+        if (endIndex < 0) {
+          return [];
+        }
+
+        const startIndex = endIndex - 11;
+        const quantityKey = mode === "buybacks" ? "shares_reacquired" : "shares";
+        const grouped = new Map();
+
+        rows.forEach((row) => {
+          const period = row.reference_year_month || row.delivery_year_month || "";
+          const index = yearMonthToIndex(period);
+          if (index < startIndex || index > endIndex) {
+            return;
+          }
+
+          const quantity = Number(row[quantityKey] || 0);
+          const financialVolume = Number(row.financial_volume || 0);
+          const avgPrice = Number(row.avg_price || 0);
+          const key = mode === "buybacks"
+            ? `${row.company_alias || ""}`
+            : `${row.company_alias || ""}||${row.organ || ""}`;
+
+          if (!grouped.has(key)) {
+            grouped.set(key, {
+              company_alias: row.company_alias || "",
+              organ: row.organ || "",
+              source_form: row.source_form || "",
+              window_label: buildRollingWindowLabel(selectedPeriod),
+              [quantityKey]: 0,
+              financial_volume: 0,
+              weighted_price_numerator: 0,
+              trade_count: 0
+            });
+          }
+
+          const item = grouped.get(key);
+          item[quantityKey] += quantity;
+          item.financial_volume += financialVolume;
+          item.weighted_price_numerator += avgPrice * quantity;
+          item.trade_count += Number(row.trade_count || 0);
+        });
+
+        return sortAnalyticsRows(
+          [...grouped.values()].map((item) => {
+            const quantity = Number(item[quantityKey] || 0);
+            item.avg_price = quantity ? item.weighted_price_numerator / quantity : 0;
+            delete item.weighted_price_numerator;
+            return item;
+          }),
+          quantityKey
+        );
+      }
+
+      function activateMain(mainId) {
+        document.querySelectorAll(".main-tab").forEach((button) => {
+          button.classList.toggle("active", button.dataset.main === mainId);
+        });
+        document.querySelectorAll(".main-content").forEach((section) => {
+          section.classList.toggle("active", section.id === mainId);
+        });
+        document.getElementById("analyticsSubtabs").classList.toggle("hidden", mainId !== "analyticsMain");
+      }
+
+      function activateSub(mainId, sectionId) {
+        document.querySelectorAll(`[data-main-parent="${mainId}"]`).forEach((button) => {
+          button.classList.toggle("active", button.dataset.section === sectionId);
+        });
+        document.querySelectorAll(`#${mainId} .sub-section`).forEach((section) => {
+          section.classList.toggle("active", section.id === sectionId);
+        });
+      }
+
+      function setupTabs() {
+        document.querySelectorAll(".main-tab").forEach((button) => {
+          button.addEventListener("click", () => activateMain(button.dataset.main));
+        });
+
+        document.querySelectorAll(".sub-tab").forEach((button) => {
+          button.addEventListener("click", () => activateSub(button.dataset.mainParent, button.dataset.section));
+        });
+      }
+
+      async function loadStatus() {
+        const response = await fetch("/api/status");
+        const data = await response.json();
+
+        historyCache = data.history_documents || [];
+        analyticsCache = data.analytics || analyticsCache;
+
+        renderStatus(data);
+        renderCompanies(data.companies || []);
+        populateHistoryFilters(historyCache, data.companies || []);
+        populateAnalyticsFilters(analyticsCache);
+        applyHistoryFilters();
+        renderAnalyticsTables(analyticsCache);
+      }
+
+      [kindFilter, companyFilter, yearFilter, monthFilter].forEach((element) => {
+        element.addEventListener("change", applyHistoryFilters);
+      });
+
+      analyticsYearFilter.addEventListener("change", () => {
+        syncAnalyticsMonthOptions(getAnalyticsPeriods(analyticsCache), analyticsMonthFilter.value);
+        renderAnalyticsTables(analyticsCache);
+      });
+
+      analyticsMonthFilter.addEventListener("change", () => renderAnalyticsTables(analyticsCache));
+      [
+        buybacksRollingCompanyFilter,
+        insidersBuyingRollingCompanyFilter,
+        insidersSellingRollingCompanyFilter
+      ].forEach((element) => {
+        element.addEventListener("change", () => renderAnalyticsTables(analyticsCache));
+      });
+
+      refreshButton.addEventListener("click", async () => {
+        refreshButton.disabled = true;
+        await fetch("/api/refresh", { method: "POST" });
+        await loadStatus();
+        refreshButton.disabled = false;
+      });
+
+      setupTabs();
+      activateMain("documentsMain");
+      activateSub("documentsMain", "documentsSection");
+      activateSub("analyticsMain", "buybacksSection");
+      loadStatus();
+      setInterval(loadStatus, 15000);
+    </script>
+  </body>
+</html>

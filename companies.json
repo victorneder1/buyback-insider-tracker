@@ -1,0 +1,38 @@
+[
+  {
+    "name": "Bemobi",
+    "cvm_code": "25500"
+  },
+  {
+    "name": "Brisanet",
+    "cvm_code": "27693"
+  },
+  {
+    "name": "Desktop",
+    "cvm_code": "26026"
+  },
+  {
+    "name": "Intelbras",
+    "cvm_code": "25453"
+  },
+  {
+    "name": "LWSA",
+    "cvm_code": "24910"
+  },
+  {
+    "name": "Telefonica Brasil (Vivo)",
+    "cvm_code": "17671"
+  },
+  {
+    "name": "TIM",
+    "cvm_code": "24929"
+  },
+  {
+    "name": "Totvs",
+    "cvm_code": "19992"
+  },
+  {
+    "name": "Unifique",
+    "cvm_code": "26050"
+  }
+]
